@@ -10,13 +10,26 @@ android {
         applicationId 'com.studio.site'
         minSdk 23
         targetSdk 34
-        versionCode 1
-        versionName '1.0'
+        versionCode 2
+        versionName '1.1'
+    }
+
+    // постоянный ключ подписи: обновления APK ставятся поверх предыдущей версии
+    // (ключ только для личной сборки, не для Google Play)
+    signingConfigs {
+        debug {
+            storeFile file('debug-keystore.p12')
+            storeType 'PKCS12'
+            storePassword 'studio2026'
+            keyAlias 'studio'
+            keyPassword 'studio2026'
+        }
     }
 
     buildTypes {
         debug {
             applicationIdSuffix ''
+            signingConfig signingConfigs.debug
         }
         release {
             minifyEnabled false

@@ -12,16 +12,16 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
-import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.text.InputType;
-import android.util.TypedValue;
-import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.os.Message;
 import android.webkit.JavascriptInterface;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
@@ -29,7 +29,6 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.EditText;
 import android.widget.FrameLayout;
-import android.widget.TextView;
 import android.widget.Toast;
 
 public class MainActivity extends Activity {
@@ -41,6 +40,7 @@ public class MainActivity extends Activity {
     private WebView webView;
     private SharedPreferences prefs;
     private ValueCallback<Uri[]> filePathCallback;
+    private boolean recoveryShown = false;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -66,6 +66,7 @@ public class MainActivity extends Activity {
         s.setBuiltInZoomControls(false);
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
+        s.setSupportMultipleWindows(true);
 
         webView.setBackgroundColor(Color.WHITE);
         webView.addJavascriptInterface(new Bridge(), "AndroidApp");
@@ -77,8 +78,31 @@ public class MainActivity extends Activity {
             }
 
             @Override
-            public boolean shouldOverrideUrlLoading(WebView view, android.webkit.WebResourceRequest request) {
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 return handleUrl(request.getUrl().toString());
+            }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                // если открылась не студия (неверный адрес) — предложим исправить адрес
+                view.evaluateJavascript(
+                        "(function(){try{return !!document.getElementById('app')}catch(e){return true}})()",
+                        value -> {
+                            if ("false".equals(value) || "null".equals(value)) {
+                                showRecoveryDialog();
+                            } else {
+                                recoveryShown = false;
+                            }
+                        });
+            }
+
+            @Override
+            public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+                super.onReceivedError(view, request, error);
+                if (request != null && request.isForMainFrame()) {
+                    showRecoveryDialog();
+                }
             }
         });
 
@@ -101,29 +125,40 @@ public class MainActivity extends Activity {
                     return false;
                 }
             }
+
+            @Override
+            public boolean onCreateWindow(WebView view, boolean isDialog, boolean isUserGesture, Message resultMsg) {
+                // window.open(): ссылку открываем в системном браузере, не ломая студию
+                WebView temp = new WebView(MainActivity.this);
+                temp.setWebViewClient(new WebViewClient() {
+                    @Override
+                    public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest request) {
+                        String target = request.getUrl().toString();
+                        String base = prefs.getString("url", "");
+                        String baseHost = "";
+                        try { baseHost = Uri.parse(base).getHost() == null ? "" : Uri.parse(base).getHost(); } catch (Exception ignored) {}
+                        String host = request.getUrl().getHost();
+                        if (host != null && host.equals(baseHost)) {
+                            runOnUiThread(() -> webView.loadUrl(target));
+                        } else {
+                            openExternal(target);
+                        }
+                        return true;
+                    }
+                });
+                WebView.WebViewTransport transport = (WebView.WebViewTransport) resultMsg.obj;
+                transport.setWebView(temp);
+                resultMsg.sendToTarget();
+                return true;
+            }
         });
 
         webView.setDownloadListener((url, userAgent, contentDisposition, mimeType, contentLength) -> openExternal(url));
 
         root.addView(webView);
 
-        // небольшая служебная кнопка «настройки сервера»
-        TextView gear = new TextView(this);
-        gear.setText("⚙");
-        gear.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-        gear.setTextColor(Color.parseColor("#66000000"));
-        gear.setGravity(Gravity.CENTER);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(Color.parseColor("#14000000"));
-        bg.setCornerRadius(dp(20));
-        gear.setBackground(bg);
-        FrameLayout.LayoutParams gearParams = new FrameLayout.LayoutParams(dp(34), dp(34),
-                Gravity.BOTTOM | Gravity.START);
-        gearParams.setMargins(dp(10), 0, 0, dp(10));
-        gear.setAlpha(0.55f);
-        gear.setOnClickListener(v -> showServerDialog());
-        root.addView(gear, gearParams);
-
+        // нижнюю панель вкладок больше ничего не перекрывает:
+        // настройки сервера доступны из студии (Ещё → Сменить адрес) и из диалога восстановления
         setContentView(root);
 
         String url = prefs.getString("url", "");
@@ -164,7 +199,24 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void showRecoveryDialog() {
+        if (isFinishing() || recoveryShown) return;
+        recoveryShown = true;
+        new AlertDialog.Builder(this)
+                .setTitle("Не удалось открыть студию")
+                .setMessage("Похоже, адрес сервера указан неверно или сервис ещё просыпается.\n\n"
+                        + "Адрес обычно выглядит так: https://ваш-сайт.onrender.com")
+                .setPositiveButton("Изменить адрес", (d, w) -> showServerDialog())
+                .setNegativeButton("Обновить", (d, w) -> {
+                    recoveryShown = false;
+                    webView.reload();
+                })
+                .setCancelable(false)
+                .show();
+    }
+
     private void showServerDialog() {
+        recoveryShown = false;
         final EditText input = new EditText(this);
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         input.setHint("https://my-site.onrender.com");
@@ -182,6 +234,7 @@ public class MainActivity extends Activity {
                         return;
                     }
                     prefs.edit().putString("url", url).apply();
+                    recoveryShown = false;
                     webView.loadUrl(url);
                 })
                 .setNegativeButton("Отмена", null);
@@ -321,6 +374,14 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void openExternal(String url) {
             runOnUiThread(() -> MainActivity.this.openExternal(url));
+        }
+
+        @JavascriptInterface
+        public void openUrl(String url) {
+            runOnUiThread(() -> {
+                if (url == null || url.isEmpty()) return;
+                MainActivity.this.openExternal(url);
+            });
         }
 
         @JavascriptInterface

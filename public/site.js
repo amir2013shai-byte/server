@@ -185,6 +185,162 @@
         wrap.appendChild(img);
         break;
       }
+      case 'submit': {
+        const btn = el('button', 'btn' + (p.variant === 'ghost' ? ' btn-ghost' : '') + (p.fullWidth === false ? '' : ' btn-block'));
+        btn.type = 'button';
+        btn.dataset.action = 'submit';
+        btn.dataset.label = p.label || 'Отправить';
+        btn.textContent = p.label || 'Отправить';
+        wrap.appendChild(btn);
+        break;
+      }
+      case 'list': {
+        const items = String(p.items || '').split('\n').map((s) => s.trim()).filter(Boolean);
+        if (!items.length) break;
+        const list = el(p.ordered ? 'ol' : 'ul', 'blk-list');
+        items.forEach((item) => list.appendChild(el('li', null, item)));
+        wrap.appendChild(list);
+        break;
+      }
+      case 'quote': {
+        const q = el('blockquote', 'blk-quote');
+        q.appendChild(el('p', null, p.text || ''));
+        if (p.author) q.appendChild(el('cite', null, '— ' + p.author));
+        wrap.appendChild(q);
+        break;
+      }
+      case 'badge': {
+        wrap.appendChild(el('span', 'blk-badge tone-' + (p.tone || 'accent'), p.text || 'Плашка'));
+        break;
+      }
+      case 'note': {
+        const note = el('div', 'blk-note tone-' + (p.tone || 'accent'));
+        note.textContent = p.text || '';
+        wrap.appendChild(note);
+        break;
+      }
+      case 'video': {
+        const src = String(p.url || '').trim();
+        if (!src) break;
+        const yt = src.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/|live\/))([\w-]{11})/);
+        const vm = src.match(/vimeo\.com\/(\d+)/);
+        const box = el('div', 'blk-video');
+        if (yt) {
+          const frame = document.createElement('iframe');
+          frame.src = 'https://www.youtube.com/embed/' + yt[1];
+          frame.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; picture-in-picture';
+          frame.allowFullscreen = true;
+          frame.loading = 'lazy';
+          box.appendChild(frame);
+        } else if (vm) {
+          const frame = document.createElement('iframe');
+          frame.src = 'https://player.vimeo.com/video/' + vm[1];
+          frame.allowFullscreen = true;
+          frame.loading = 'lazy';
+          box.appendChild(frame);
+        } else if (/\.(mp4|webm|mov)(\?|$)/i.test(src)) {
+          const vid = document.createElement('video');
+          vid.src = src;
+          vid.controls = true;
+          vid.playsInline = true;
+          box.appendChild(vid);
+        } else {
+          const frame = document.createElement('iframe');
+          frame.src = src;
+          frame.loading = 'lazy';
+          box.appendChild(frame);
+        }
+        wrap.appendChild(box);
+        break;
+      }
+      case 'gallery': {
+        const images = (Array.isArray(p.images) ? p.images : []).filter(Boolean);
+        if (!images.length) break;
+        const cols = Math.min(3, Math.max(1, Number(p.columns) || 2));
+        const grid = el('div', 'blk-gallery cols-' + cols);
+        images.forEach((src) => {
+          const img = el('img', 'blk-gallery-img');
+          img.src = src;
+          img.alt = '';
+          img.loading = 'lazy';
+          grid.appendChild(img);
+        });
+        wrap.appendChild(grid);
+        break;
+      }
+      case 'contacts': {
+        const links = [];
+        if (p.telegram) links.push(['✈️', 'Telegram', 'https://t.me/' + String(p.telegram).replace(/^@/, '')]);
+        if (p.whatsapp) links.push(['💬', 'WhatsApp', 'https://wa.me/' + String(p.whatsapp).replace(/\D/g, '')]);
+        if (p.phone) links.push(['📞', 'Позвонить', 'tel:' + String(p.phone).replace(/[^\d+]/g, '')]);
+        if (p.email) links.push(['✉️', 'Почта', 'mailto:' + p.email]);
+        if (!links.length) break;
+        const row = el('div', 'blk-contacts');
+        links.forEach(([icon, label, href]) => {
+          const link = el('a', 'btn btn-ghost', icon + ' ' + label);
+          link.href = href;
+          if (href.indexOf('http') === 0) { link.target = '_blank'; link.rel = 'noopener'; }
+          row.appendChild(link);
+        });
+        wrap.appendChild(row);
+        break;
+      }
+      case 'faq': {
+        const rows = String(p.items || '').split('\n').map((line) => line.trim()).filter(Boolean);
+        if (!rows.length) break;
+        const box = el('div', 'blk-faq');
+        rows.forEach((line) => {
+          const parts = line.split('|');
+          const question = (parts[0] || '').trim();
+          const answer = parts.slice(1).join('|').trim();
+          if (!question) return;
+          const details = document.createElement('details');
+          const summary = document.createElement('summary');
+          summary.textContent = question;
+          details.appendChild(summary);
+          if (answer) details.appendChild(el('div', 'blk-faq-answer', answer));
+          box.appendChild(details);
+        });
+        wrap.appendChild(box);
+        break;
+      }
+      case 'choices': {
+        const options = String(p.options || '').split('\n').map((s) => s.trim()).filter(Boolean);
+        if (!options.length) break;
+        const field = el('div', 'field');
+        if (p.label) field.appendChild(el('label', null, p.label));
+        const list = el('div', 'blk-choices');
+        options.forEach((option) => {
+          const row = el('label', 'blk-choice');
+          const input = document.createElement('input');
+          input.type = p.multiple ? 'checkbox' : 'radio';
+          input.name = 'choice_' + block.id;
+          input.value = option;
+          input.dataset.field = block.id;
+          input.dataset.choiceLabel = option;
+          row.appendChild(input);
+          row.appendChild(el('span', null, option));
+          list.appendChild(row);
+        });
+        field.appendChild(list);
+        wrap.appendChild(field);
+        break;
+      }
+      case 'map': {
+        const query = String(p.query || '').trim();
+        if (!query) break;
+        const src = (p.provider === 'google')
+          ? 'https://www.google.com/maps?q=' + encodeURIComponent(query) + '&output=embed'
+          : 'https://yandex.ru/map-widget/v1/?text=' + encodeURIComponent(query) + '&z=' + (Number(p.zoom) || 15);
+        const frame = document.createElement('iframe');
+        frame.className = 'blk-map';
+        frame.src = src;
+        frame.loading = 'lazy';
+        frame.allowFullscreen = true;
+        frame.style.height = (Number(p.height) || 300) + 'px';
+        wrap.appendChild(frame);
+        break;
+      }
       case 'divider':
         wrap.appendChild(el('hr', 'blk-line'));
         break;
@@ -364,21 +520,44 @@
     const lines = [];
     let hasFiles = false;
 
+    let visitorName = '';
+
     fields.forEach((input) => {
       const fieldBlock = blocksById[input.dataset.field];
       if (!fieldBlock) return;
+      const label = (fieldBlock.props && fieldBlock.props.label) || '';
+
       if (input.type === 'file') {
         Array.from(input.files || []).forEach((f) => {
           fd.append('files', f, f.name);
           hasFiles = true;
         });
-      } else {
-        const value = (input.value || '').trim();
-        if (value) {
-          const label = (fieldBlock.props && fieldBlock.props.label) || '';
-          lines.push(label ? label + ': ' + value : value);
-        }
+        return;
       }
+
+      if (input.type === 'radio' || input.type === 'checkbox') {
+        if (!input.checked) return;
+        const choice = input.dataset.choiceLabel || input.value;
+        if (label) {
+          const existing = lines.findIndex((line) => line.indexOf(label + ': ') === 0);
+          if (existing >= 0) lines[existing] += ', ' + choice;
+          else lines.push(label + ': ' + choice);
+        } else {
+          lines.push(choice);
+        }
+        return;
+      }
+
+      const value = (input.value || '').trim();
+      if (!value) return;
+
+      // «Имя» уходит отдельным полем — в карточке сообщения подставится имя посетителя
+      if (input.type === 'text' && /имя|name|зовут/i.test(label)) {
+        if (!visitorName) visitorName = value;
+        return;
+      }
+
+      lines.push(label ? label + ': ' + value : value);
     });
 
     if (!lines.length && !hasFiles) {
@@ -389,6 +568,7 @@
     const text = lines.join('\n');
     fd.append('text', text);
     fd.append('sid', sid || '');
+    if (visitorName) fd.append('name', visitorName);
 
     const original = btn.textContent;
     btn.disabled = true;
@@ -401,8 +581,9 @@
       const successText = (block && block.props && block.props.successText) || 'Отправлено. Спасибо!';
       toast(successText);
       root.querySelectorAll('[data-field]').forEach((input) => {
-        if (input.type !== 'file') input.value = '';
-        else {
+        if (input.type === 'radio' || input.type === 'checkbox') {
+          input.checked = false;
+        } else if (input.type === 'file') {
           input.value = '';
           const drop = input.closest('.file-drop');
           if (drop) {
@@ -412,6 +593,8 @@
             const list = drop.parentElement.querySelector('.file-list');
             if (list) list.textContent = '';
           }
+        } else {
+          input.value = '';
         }
       });
       track('submit', text.slice(0, 120));
