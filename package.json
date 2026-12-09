@@ -1,6 +1,6 @@
 {
   "name": "studio-site",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Белый лист-сайт + мобильная студия управления (сессии, редактор, реакции, сообщения с файлами, push)",
   "main": "server.js",

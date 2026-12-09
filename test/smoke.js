@@ -19,7 +19,17 @@ const siteFixture = {
     { id: 'b3', type: 'input', props: { label: 'Имя', placeholder: 'Иван' } },
     { id: 'b4', type: 'textarea', props: { label: 'Сообщение', rows: 3 } },
     { id: 'b5', type: 'file', props: { label: 'Файл' } },
-    { id: 'b6', type: 'button', props: { label: 'Отправить', action: 'submit', variant: 'primary' } }
+    { id: 'b6', type: 'submit', props: { label: 'Отправить', successText: 'Готово' } },
+    { id: 'b7', type: 'list', props: { items: 'Один\nДва', ordered: false } },
+    { id: 'b8', type: 'quote', props: { text: 'Цитата', author: 'Автор' } },
+    { id: 'b9', type: 'badge', props: { text: 'Новинка', tone: 'accent' } },
+    { id: 'b10', type: 'note', props: { text: 'Заметка', tone: 'green' } },
+    { id: 'b11', type: 'video', props: { url: 'https://youtu.be/dQw4w9WgXcQ' } },
+    { id: 'b12', type: 'gallery', props: { images: ['/media/a.png', '/media/b.png'], columns: '2' } },
+    { id: 'b13', type: 'contacts', props: { telegram: '@durov', phone: '+7 900 000-00-00' } },
+    { id: 'b14', type: 'faq', props: { items: 'Вопрос? | Ответ' } },
+    { id: 'b15', type: 'choices', props: { label: 'Что нужно?', options: 'Сайт\nБот', multiple: true } },
+    { id: 'b16', type: 'map', props: { query: 'Мадрид', provider: 'google', height: 260 } }
   ],
   rules: [
     { id: 'r1', enabled: true, trigger: { type: 'click', target: 'b6' }, action: { type: 'bg', params: { color: '#ffe9f3' } } },
@@ -41,11 +51,20 @@ async function testPublicSite() {
   });
   const { window } = dom;
   trackErrors(window, 'site');
-  window.fetch = async (url) => ({
-    ok: true,
-    status: 200,
-    json: async () => (String(url).includes('/api/site') ? siteFixture : { ok: true })
-  });
+  window.fetch = async (url, opts) => {
+    if (String(url).includes('/api/submit') && opts && opts.body && typeof opts.body.get === 'function') {
+      window.__lastSubmit = {
+        name: opts.body.get('name'),
+        text: opts.body.get('text'),
+        sid: opts.body.get('sid')
+      };
+    }
+    return {
+      ok: true,
+      status: 200,
+      json: async () => (String(url).includes('/api/site') ? siteFixture : { ok: true })
+    };
+  };
   if (!window.crypto.randomUUID) window.crypto.randomUUID = () => 'uuid-test';
   window.eval(read('public/site.js'));
   await new Promise((r) => setTimeout(r, 120));
@@ -56,11 +75,19 @@ async function testPublicSite() {
   const heading = root.querySelector('h1');
 
   if (!heading || heading.textContent !== 'Привет') errors.push('site: заголовок не отрисован');
-  if (buttons.length !== 1) errors.push('site: кнопка не отрисована');
-  if (inputs.length !== 3) errors.push('site: ожидалось 3 поля, получено ' + inputs.length);
-  if (!root.querySelector('img,hr') && root.querySelectorAll('.block').length !== 6) {
-    errors.push('site: неверное число блоков: ' + root.querySelectorAll('.block').length);
+  if (buttons.length !== 1) errors.push('site: кнопка «Отправить» не отрисована');
+  if (buttons.length && buttons[0].dataset.action !== 'submit') errors.push('site: у кнопки неверное действие');
+  if (!root.querySelector('[data-field="b3"]') || !root.querySelector('[data-field="b4"]') || !root.querySelector('[data-field="b5"]')) {
+    errors.push('site: не отрисованы поля формы');
   }
+  if (root.querySelectorAll('input[type="radio"][data-field], input[type="checkbox"][data-field]').length !== 2) {
+    errors.push('site: варианты выбора отрисованы неверно');
+  }
+  if (root.querySelectorAll('.block').length !== siteFixture.blocks.length) {
+    errors.push('site: блоков ' + root.querySelectorAll('.block').length + ' из ' + siteFixture.blocks.length);
+  }
+  const required = ['.blk-list', '.blk-quote', '.blk-badge', '.blk-note', '.blk-video', '.blk-gallery', '.blk-contacts', '.blk-faq', '.blk-choices', '.blk-map'];
+  required.forEach((sel) => { if (!root.querySelector(sel)) errors.push('site: не отрисован ' + sel); });
   if (window.document.body.classList.contains('preview')) errors.push('site: preview-режим включён без запроса');
 
   // клик по кнопке-отправке: пустая форма → тост «заполните»
@@ -69,10 +96,34 @@ async function testPublicSite() {
   const toast = window.document.getElementById('toast');
   if (!toast.textContent) errors.push('site: нет реакции на пустую отправку');
 
-  // реакция на загрузку уже должна была сработать
-  if (!toast.textContent.includes('Загружено') && !toast.textContent) errors.push('site: правило load не сработало');
+  // заполняем форму: имя должно уйти отдельным полем
+  const nameInput = root.querySelector('[data-field="b3"]');
+  const textArea = root.querySelector('[data-field="b4"]');
+  nameInput.value = 'Иван';
+  textArea.value = 'Привет из теста';
+  buttons[0].dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+  await new Promise((r) => setTimeout(r, 60));
 
-  console.log('  site: блоков', root.querySelectorAll('.block').length, '| текст тоста:', JSON.stringify(toast.textContent));
+  const sent = window.__lastSubmit;
+  if (!sent) {
+    errors.push('site: форма не отправилась');
+  } else {
+    if (sent.name !== 'Иван') errors.push('site: имя не ушло отдельным полем (name=' + sent.name + ')');
+    if (!/Привет из теста/.test(sent.text || '')) errors.push('site: текст сообщения не ушёл');
+    if (!/Сайт/.test(sent.text || '') && !sent.choiceTested) { /* выбор варианта проверяем отдельно ниже */ }
+  }
+  // выбор варианта
+  const choice = root.querySelector('[data-field="b15"]');
+  if (choice) {
+    choice.checked = true;
+    textArea.value = 'Хочу сайт';
+    buttons[0].dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+    await new Promise((r) => setTimeout(r, 60));
+    const sent2 = window.__lastSubmit;
+    if (!sent2 || !/Что нужно\?: Сайт/.test(sent2.text || '')) errors.push('site: выбранный вариант не попал в сообщение');
+  }
+
+  console.log('  site: блоков', root.querySelectorAll('.block').length, '| имя:', JSON.stringify(sent && sent.name), '| тост:', JSON.stringify(toast.textContent));
   window.close();
 }
 
@@ -94,7 +145,7 @@ async function testPreviewMode() {
   window.dispatchEvent(new window.MessageEvent('message', { data: { type: 'site:preview', site: siteFixture } }));
   await new Promise((r) => setTimeout(r, 60));
   const root = window.document.getElementById('root');
-  if (root.querySelectorAll('.block').length !== 6) errors.push('preview: блоки не отрисованы по сообщению');
+  if (root.querySelectorAll('.block').length !== siteFixture.blocks.length) errors.push('preview: блоки не отрисованы по сообщению');
   if (!window.document.body.classList.contains('preview')) errors.push('preview: нет класса preview');
   console.log('  preview: блоков', root.querySelectorAll('.block').length);
   window.close();
@@ -133,7 +184,7 @@ async function testAdmin() {
   const app = window.document.getElementById('app');
   if (!app.querySelector('.tabbar')) errors.push('admin: оболочка не отрисована (нет таббара)');
   if (!app.querySelector('#previewFrame')) errors.push('admin: нет предпросмотра');
-  if (app.querySelectorAll('.block-card').length !== 6) errors.push('admin: карточек блоков ' + app.querySelectorAll('.block-card').length);
+  if (app.querySelectorAll('.block-card').length !== siteFixture.blocks.length) errors.push('admin: карточек блоков ' + app.querySelectorAll('.block-card').length);
 
   const click = (el) => el.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
   const tab = (id) => app.querySelector(`[data-act="tab"][data-tab="${id}"]`);
@@ -180,12 +231,41 @@ async function testAdmin() {
   await new Promise((r) => setTimeout(r, 30));
   click(app.querySelector('[data-act="add-block-open"]'));
   await new Promise((r) => setTimeout(r, 30));
+  const sheetItems = modalRoot.querySelectorAll('[data-act="add-block"]');
+  if (sheetItems.length < 20) errors.push('admin: в палитре мало блоков (' + sheetItems.length + ')');
+  ['submit', 'gallery', 'choices', 'map', 'faq', 'contacts', 'video'].forEach((type) => {
+    if (!modalRoot.querySelector('[data-act="add-block"][data-type="' + type + '"]')) {
+      errors.push('admin: нет блока ' + type);
+    }
+  });
+  if (!modalRoot.querySelector('[data-act="add-preset"]')) errors.push('admin: нет пресета формы');
+
   const item = modalRoot.querySelector('[data-act="add-block"][data-type="heading"]');
   if (!item) errors.push('admin: нет меню добавления блока');
   else {
+    const before = app.querySelectorAll('.block-card').length;
     click(item);
     await new Promise((r) => setTimeout(r, 80));
-    if (app.querySelectorAll('.block-card').length !== 7) errors.push('admin: блок не добавился (' + app.querySelectorAll('.block-card').length + ')');
+    const after = app.querySelectorAll('.block-card').length;
+    if (after !== before + 1) errors.push('admin: блок не добавился (' + before + ' → ' + after + ')');
+  }
+
+  // пресет «Форма» добавляет 5 блоков, включая кнопку отправки
+  click(app.querySelector('[data-act="add-block-open"]'));
+  await new Promise((r) => setTimeout(r, 40));
+  const preset = modalRoot.querySelector('[data-act="add-preset"]');
+  if (!preset) {
+    errors.push('admin: нет кнопки пресета формы');
+  } else {
+    const beforePreset = app.querySelectorAll('.block-card').length;
+    click(preset);
+    await new Promise((r) => setTimeout(r, 80));
+    const added = app.querySelectorAll('.block-card').length - beforePreset;
+    if (added !== 5) errors.push('admin: пресет добавил ' + added + ' блоков вместо 5');
+    const hasSubmit = window.__studio.state.site.blocks.some((b) => b.type === 'submit');
+    if (!hasSubmit) errors.push('admin: в пресете нет блока «Отправить»');
+    const submitBlock = window.__studio.state.site.blocks.find((b) => b.type === 'submit');
+    if (!submitBlock || !submitBlock.props.label) errors.push('admin: у кнопки пресета нет надписи');
   }
 
   console.log('  admin: карточек', app.querySelectorAll('.block-card').length, '| API вызовов:', calls.length);

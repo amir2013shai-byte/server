@@ -354,6 +354,94 @@
       label: 'HTML', icon: '</>',
       fields: [{ key: 'html', type: 'textarea', label: 'Код', rows: 5, def: '<b>Привет</b>' }],
       defaults: { html: '' }
+    },
+    submit: {
+      label: 'Кнопка «Отправить»', icon: '📮',
+      fields: [
+        { key: 'label', type: 'text', label: 'Надпись', def: 'Отправить' },
+        { key: 'successText', type: 'text', label: 'Сообщение после отправки', ph: 'Отправлено. Спасибо!' },
+        { key: 'variant', type: 'select', label: 'Стиль', options: [['primary', 'Основная'], ['ghost', 'Прозрачная']] },
+        { key: 'fullWidth', type: 'switch', label: 'На всю ширину' }
+      ],
+      defaults: { label: 'Отправить', successText: 'Отправлено. Спасибо!', variant: 'primary', fullWidth: true }
+    },
+    list: {
+      label: 'Список', icon: '📋',
+      fields: [
+        { key: 'items', type: 'textarea', label: 'Пункты (по одному в строке)', rows: 4, def: 'Первый пункт\nВторой пункт' },
+        { key: 'ordered', type: 'switch', label: 'Нумерованный' }
+      ],
+      defaults: { items: 'Первый пункт\nВторой пункт', ordered: false }
+    },
+    quote: {
+      label: 'Цитата', icon: '❝',
+      fields: [
+        { key: 'text', type: 'textarea', label: 'Текст', rows: 3, def: 'Короткая мысль, которую хочется выделить' },
+        { key: 'author', type: 'text', label: 'Автор', ph: 'Необязательно' }
+      ],
+      defaults: { text: 'Короткая мысль, которую хочется выделить', author: '' }
+    },
+    badge: {
+      label: 'Плашка', icon: '🏷',
+      fields: [
+        { key: 'text', type: 'text', label: 'Текст', def: 'Новинка' },
+        { key: 'tone', type: 'select', label: 'Цвет', options: [['accent', 'Акцент'], ['green', 'Зелёный'], ['red', 'Красный'], ['neutral', 'Нейтральный']] }
+      ],
+      defaults: { text: 'Новинка', tone: 'accent' }
+    },
+    note: {
+      label: 'Заметка', icon: '💡',
+      fields: [
+        { key: 'text', type: 'textarea', label: 'Текст', rows: 3, def: 'Важное сообщение в рамке' },
+        { key: 'tone', type: 'select', label: 'Цвет', options: [['accent', 'Акцент'], ['green', 'Зелёный'], ['red', 'Красный'], ['neutral', 'Нейтральный']] }
+      ],
+      defaults: { text: 'Важное сообщение в рамке', tone: 'accent' }
+    },
+    video: {
+      label: 'Видео', icon: '🎬',
+      fields: [{ key: 'url', type: 'text', label: 'Ссылка', ph: 'https://youtu.be/… или .mp4' }],
+      defaults: { url: '' }
+    },
+    gallery: {
+      label: 'Галерея', icon: '🌄',
+      fields: [
+        { key: 'images', type: 'images', label: 'Фотографии' },
+        { key: 'columns', type: 'select', label: 'Колонки', options: [['1', '1'], ['2', '2'], ['3', '3']] }
+      ],
+      defaults: { images: [], columns: '2' }
+    },
+    contacts: {
+      label: 'Контакты', icon: '📇',
+      fields: [
+        { key: 'telegram', type: 'text', label: 'Telegram', ph: '@username' },
+        { key: 'whatsapp', type: 'text', label: 'WhatsApp', ph: '+7 900 000-00-00' },
+        { key: 'phone', type: 'text', label: 'Телефон', ph: '+7 900 000-00-00' },
+        { key: 'email', type: 'text', label: 'E-mail', ph: 'mail@example.com' }
+      ],
+      defaults: { telegram: '', whatsapp: '', phone: '', email: '' }
+    },
+    faq: {
+      label: 'Вопрос-ответ', icon: '❓',
+      fields: [{ key: 'items', type: 'textarea', label: 'Строки «Вопрос | Ответ»', rows: 5, def: 'Как с вами связаться? | Напишите в Telegram\nСколько стоит? | Обсудим в личке' }],
+      defaults: { items: 'Как с вами связаться? | Напишите в Telegram' }
+    },
+    choices: {
+      label: 'Выбор варианта', icon: '☑️',
+      fields: [
+        { key: 'label', type: 'text', label: 'Подпись', def: 'Что вам нужно?' },
+        { key: 'options', type: 'textarea', label: 'Варианты (по одному в строке)', rows: 4, def: 'Сайт\nБот\nПриложение' },
+        { key: 'multiple', type: 'switch', label: 'Можно выбрать несколько' }
+      ],
+      defaults: { label: 'Что вам нужно?', options: 'Сайт\nБот\nПриложение', multiple: false }
+    },
+    map: {
+      label: 'Карта', icon: '🗺',
+      fields: [
+        { key: 'query', type: 'text', label: 'Адрес или место', ph: 'Мадрид, Пуэрта-дель-Соль' },
+        { key: 'provider', type: 'select', label: 'Карта', options: [['yandex', 'Яндекс'], ['google', 'Google']] },
+        { key: 'height', type: 'range', label: 'Высота, px', min: 180, max: 480, def: 300 }
+      ],
+      defaults: { query: '', provider: 'yandex', height: 300 }
     }
   };
 
@@ -390,7 +478,9 @@
 
   function blockTitle(block) {
     const p = block.props || {};
-    return p.text || p.label || p.alt || p.placeholder || BLOCK_DEFS[block.type]?.label || block.type;
+    return p.text || p.label || p.alt || p.placeholder || p.query || p.url
+      || (p.items ? String(p.items).split('\n')[0] : '')
+      || BLOCK_DEFS[block.type]?.label || block.type;
   }
 
   function blockSummary(block) {
@@ -438,6 +528,17 @@
             <input class="input" type="text" ${bind} value="${esc(value)}" placeholder="Ссылка или загрузите файл">
             <button class="btn btn-sm" data-act="upload-image" data-id="${block.id}">Загрузить</button>
           </div></div>`;
+      case 'images': {
+        const list = Array.isArray(value) ? value : [];
+        return `<div class="field"><label>${esc(f.label)}</label>
+          <div class="img-grid">
+            ${list.map((src, i) => `<div class="img-thumb">
+              <img src="${esc(src)}" alt="">
+              <button class="img-del" data-act="gallery-remove" data-id="${block.id}" data-key="${f.key}" data-index="${i}" title="Удалить">×</button>
+            </div>`).join('')}
+            <button class="img-add" data-act="gallery-add" data-id="${block.id}" data-key="${f.key}">+ Фото</button>
+          </div></div>`;
+      }
       default:
         return '';
     }
@@ -496,8 +597,9 @@
           <span class="big">📄</span>
           Пока это чистый белый лист.<br>Добавьте первый блок или готовый шаблон.
         </div>
-        <div class="row" style="gap:8px">
-          <button class="btn btn-primary grow" data-act="add-block-open">+ Добавить блок</button>
+        <button class="btn btn-primary btn-block" data-act="add-form">📮 Собрать форму «Отправить»</button>
+        <div class="row" style="gap:8px;margin-top:8px">
+          <button class="btn grow" data-act="add-block-open">+ Добавить блок</button>
           <button class="btn grow" data-act="templates">Шаблоны</button>
         </div>
       </div>
@@ -584,13 +686,10 @@
       state.dirty = false;
       clearTimeout(state.autoSaveTimer);
       if (!silent) toast('Сайт сохранён');
-      if (state.tab === 'site') {
-        if (silent) {
-          const st = document.getElementById('saveStatus');
-          if (st) { st.className = 'badge green'; st.textContent = 'Сохранено ' + clockTime(state.savedAt); }
-        } else {
-          renderTab();
-        }
+      const statusEl = document.getElementById('saveStatus');
+      if (statusEl) {
+        statusEl.className = 'badge green';
+        statusEl.textContent = 'Сохранено ' + clockTime(state.savedAt);
       }
     } catch (err) {
       toast(err.message, 'err');
@@ -625,6 +724,68 @@
     markDirty();
     schedulePreview();
     renderTab();
+  }
+
+  function addFormPreset() {
+    if (!state.site) return;
+    const make = (type, props) => ({
+      id: uid('b'),
+      type,
+      props: Object.assign({}, BLOCK_DEFS[type].defaults, props || {})
+    });
+    const blocks = [
+      make('input', { label: 'Ваше имя', placeholder: 'Как вас зовут' }),
+      make('input', { label: 'Контакт', placeholder: 'Телефон, e-mail или @telegram' }),
+      make('textarea', { label: 'Сообщение', placeholder: 'Что нужно?' }),
+      make('file', { label: 'Файл (необязательно)' }),
+      make('submit', {})
+    ];
+    state.site.blocks.push(...blocks);
+    state.selectedBlock = blocks[blocks.length - 1].id;
+    closeModal();
+    markDirty();
+    schedulePreview();
+    renderTab();
+    toast('Форма готова: кнопка «Отправить» уже настроена');
+  }
+
+  function galleryAdd(blockId, key) {
+    const block = state.site.blocks.find((b) => b.id === blockId);
+    if (!block) return;
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.multiple = true;
+    input.onchange = async () => {
+      const files = Array.from(input.files || []);
+      if (!files.length) return;
+      if (!Array.isArray(block.props[key])) block.props[key] = [];
+      toast('Загружаем…');
+      for (const file of files) {
+        const fd = new FormData();
+        fd.append('file', file);
+        try {
+          const data = await api('/api/admin/upload', { method: 'POST', body: fd, headers: {} });
+          block.props[key].push(data.url);
+        } catch (err) {
+          toast(err.message, 'err');
+        }
+      }
+      markDirty();
+      schedulePreview();
+      renderBlocksOnly();
+      toast('Фотографии добавлены');
+    };
+    input.click();
+  }
+
+  function galleryRemove(blockId, key, index) {
+    const block = state.site.blocks.find((b) => b.id === blockId);
+    if (!block || !Array.isArray(block.props[key])) return;
+    block.props[key].splice(index, 1);
+    markDirty();
+    schedulePreview();
+    renderBlocksOnly();
   }
 
   function openBlockMenu(id) {
@@ -1020,7 +1181,7 @@
       title: 'Форма обратной связи',
       build: () => {
         const b = (type, props) => ({ id: uid('b'), type, props });
-        const button = b('button', { label: 'Отправить', action: 'submit', variant: 'primary', fullWidth: true, successText: 'Отправлено. Спасибо!' });
+        const button = b('submit', { label: 'Отправить', variant: 'primary', fullWidth: true, successText: 'Отправлено. Спасибо!' });
         return {
           blocks: [
             b('heading', { text: 'Напишите мне', level: 1 }),
@@ -1248,14 +1409,23 @@
     switch (act) {
       case 'login': doLogin(); break;
       case 'tab': switchTab(target.dataset.tab); break;
-      case 'open-site': window.open('/', '_blank'); break;
+      case 'open-site':
+        if (isNativeApp()) {
+          try { window.AndroidApp.openUrl(location.origin); } catch (err) { window.open('/', '_blank'); }
+        } else {
+          window.open('/', '_blank');
+        }
+        break;
       case 'save-site': saveSite(false); break;
       case 'refresh-preview': sendPreview(); break;
       case 'add-block-open': openAddBlock(); break;
+      case 'add-form': addFormPreset(); break;
+      case 'gallery-add': galleryAdd(id, target.dataset.key); break;
+      case 'gallery-remove': galleryRemove(id, target.dataset.key, Number(target.dataset.index)); break;
       case 'templates': openTemplates(); break;
       case 'apply-template': applyTemplate(target.dataset.key); break;
       case 'select-block':
-        state.selectedBlock = state.selectedBlock === id ? null : id;
+        state.selectedBlock = id;
         schedulePreview();
         renderTab();
         break;
@@ -1377,6 +1547,9 @@
 
   function openAddBlock() {
     modal('Добавить блок', `
+      <button class="sheet-item" style="width:100%;margin-bottom:8px;border-color:var(--accent)" data-act="add-preset">
+        <span class="ico">📮</span><b>Форма «Отправить»</b> — поля + кнопка сразу
+      </button>
       <div class="sheet-grid">
         ${Object.entries(BLOCK_DEFS).map(([type, def]) => `
           <div class="sheet-item" data-act="add-block" data-type="${type}">
@@ -1386,6 +1559,10 @@
   }
 
   modalRoot.addEventListener('click', (e) => {
+    if (e.target.closest('[data-act="add-preset"]')) {
+      addFormPreset();
+      return;
+    }
     const item = e.target.closest('[data-act="add-block"]');
     if (!item) return;
     closeModal();
@@ -1415,8 +1592,9 @@
         if (label) label.innerHTML = label.innerHTML.replace(/: <b>.*?<\/b>/, ': <b>' + value + '</b>');
       }
       if (key === 'action') {
-        // показываем/скрываем зависимые поля
-        renderTab();
+        // перерисовываем только карточку блока, чтобы не прыгала прокрутка
+        const card = document.querySelector(`[data-block-card="${block.id}"]`);
+        if (card) card.outerHTML = renderBlockCard(block);
       }
     } else if (el.dataset.bind === 'theme') {
       const key = el.dataset.key;
@@ -1464,6 +1642,10 @@
     if (data.type === 'site:selected' && data.id && data.id !== state.selectedBlock) {
       state.selectedBlock = data.id;
       renderBlocksOnly();
+    }
+    if (data.type === 'site:rendered' && typeof data.height === 'number') {
+      const frame = document.getElementById('previewFrame');
+      if (frame) frame.style.height = Math.max(220, Math.min(560, data.height)) + 'px';
     }
   });
 
