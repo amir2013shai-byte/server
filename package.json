@@ -1,0 +1,24 @@
+{
+  "name": "studio-site",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Белый лист-сайт + мобильная студия управления (сессии, редактор, реакции, сообщения с файлами, push)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "icons": "node scripts/make-icons.js",
+    "test": "node test/smoke.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "multer": "^2.0.2",
+    "web-push": "^3.6.7"
+  },
+  "devDependencies": {
+    "jsdom": "^31.0.1"
+  }
+}
