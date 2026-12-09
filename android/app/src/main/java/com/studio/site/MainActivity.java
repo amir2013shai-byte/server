@@ -192,14 +192,23 @@ public class MainActivity extends Activity {
         builder.show();
     }
 
+    /**
+     * Приводит адрес к виду «.../admin/»: приложение открывает студию,
+     * даже если пользователь ввёл только домен.
+     */
     private String normalize(String raw) {
         String url = raw == null ? "" : raw.trim();
         if (url.isEmpty()) return "";
         if (!url.startsWith("http://") && !url.startsWith("https://")) {
             url = "https://" + url;
         }
-        if (url.endsWith("/admin")) url = url + "/";
-        else if (!url.contains("/admin") && url.endsWith("/")) url = url + "admin/";
+        Uri parsed = Uri.parse(url);
+        String path = parsed.getPath();
+        if (path == null || path.isEmpty() || path.equals("/")) {
+            url = url.replaceAll("/+$", "") + "/admin/";
+        } else if (path.endsWith("/admin")) {
+            url = url + "/";
+        }
         return url;
     }
 
