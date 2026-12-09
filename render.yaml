@@ -1,19 +1,23 @@
-# Деплой одной кнопкой на Render: New → Blueprint → выберите репозиторий
+# Деплой на Render из GitHub: New → Blueprint → выберите этот репозиторий.
+# После Apply сайт будет на https://<имя>.onrender.com, студия — на /admin/.
 services:
   - type: web
     name: studio-site
     runtime: node
-    plan: starter
-    buildCommand: npm install --omit=dev
+    plan: starter          # для бесплатного тарифа поставьте free и удалите блок disk (данные будут сбрасываться)
+    region: frankfurt      # ближе всего к Европе
+    branch: main
+    autoDeploy: true       # деплой при каждом пуше в main
+    buildCommand: npm ci --omit=dev
     startCommand: node server.js
     healthCheckPath: /api/health
     envVars:
-      - key: ADMIN_PASSWORD
-        generateValue: true
       - key: NODE_VERSION
         value: 22.22.3
       - key: DATA_DIR
         value: /var/data
+      - key: ADMIN_PASSWORD
+        sync: false        # Render спросит пароль при создании сервиса
     disk:
       name: site-data
       mountPath: /var/data

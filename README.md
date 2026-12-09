@@ -103,27 +103,42 @@ APK собирается автоматически в GitHub Actions (`.github/
 
 ---
 
-## 4. Постоянный адрес (для push и APK)
+## 4. Деплой через GitHub (постоянный адрес)
 
-Любой хостинг Node.js. Варианты:
+Код лежит в ветке `main`. Дальше — один клик, хостинг сам подхватывает репозиторий и обновляется при каждом пуше.
 
-**Render** — положите репозиторий на GitHub → New → Blueprint → выберите `render.yaml`.
-В нём уже заданы команды, автогенерация `ADMIN_PASSWORD` и диск `/var/data` для сохранности данных.
-После деплоя адрес вида `https://studio-site.onrender.com`.
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/amir2013shai-byte/server)
 
-**Docker / VPS**
+1. Нажмите кнопку → **войдите через GitHub** (аккаунт бесплатный).
+2. Render прочитает `render.yaml` и попросит только **`ADMIN_PASSWORD`** — придумайте пароль для студии.
+3. **Apply / Create** → через 2–3 минуты сайт откроется на `https://studio-site.onrender.com`,
+   студия — на `https://studio-site.onrender.com/admin/`.
+4. Этот адрес вставьте в APK при первом запуске (и включите push в студии — HTTPS уже есть).
+
+Дальше любой `git push` в `main` автоматически обновляет сайт (`autoDeploy: true`).
+Данные (контент сайта, сессии, сообщения, файлы) живут на диске `/var/data` и сохраняются между деплоями.
+
+**Про тариф.** В `render.yaml` стоит `plan: starter` + диск 1 ГБ — так данные не теряются.
+Если нужен бесплатный вариант: в Render откройте сервис → Settings → Instance Type → Free и удалите диск
+(либо в `render.yaml` замените `starter` на `free` и уберите блок `disk`) — учтите, что на free
+файловая система сбрасывается при перезапуске и деплое, а сервис «засыпает» после 15 минут простоя.
+
+### Почему не GitHub Pages
+
+Pages отдаёт только статические файлы, а здесь нужен сервер: сессии посетителей, приём сообщений и файлов,
+push-уведомления, приватная выдача вложений. Кроме того, в этом репозитории Pages уже занят другим проектом
+(ветка `arena/8f869958-server`, адрес `amir2013shai-byte.github.io/server`), поэтому трогать его я не стал.
+
+### Своя машина / VPS
 
 ```bash
 docker build -t studio .
 docker run -d -p 80:8080 -v studio-data:/data -e ADMIN_PASSWORD=мойпароль studio
 ```
 
-**Railway / Fly.io / любой VPS** — команда запуска `node server.js`, переменные `PORT`, `DATA_DIR`, `ADMIN_PASSWORD`,
-постоянный диск на `DATA_DIR`.
-
-Важно: для push-уведомлений нужен **HTTPS** (кроме localhost). На Render/Railway он включён по умолчанию.
-
----
+Любой хостинг Node.js подойдёт: команда `node server.js`, переменные `PORT`, `DATA_DIR`, `ADMIN_PASSWORD`,
+постоянный диск на `DATA_DIR`. Railway и Fly.io тоже деплоят из GitHub — смотрите их инструкции,
+серверу нужен только Node 18+ и диск.
 
 ## 5. Безопасность и данные
 
