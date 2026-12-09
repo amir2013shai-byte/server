@@ -164,8 +164,13 @@ async function testAdmin() {
   window.fetch = async (url, opts) => {
     calls.push(String(url));
     const u = String(url).split('?')[0];
+    const method = (opts && opts.method) || 'GET';
     let body = { ok: true };
-    if (u.endsWith('/api/admin/site')) body = siteFixture;
+    if (u.endsWith('/api/admin/site') && method === 'PUT') {
+      const parsed = JSON.parse(opts.body);
+      body = { ok: true, site: parsed, savedAt: new Date().toISOString() };
+    }
+    else if (u.endsWith('/api/admin/site')) body = siteFixture;
     else if (u.endsWith('/api/admin/messages')) body = { messages: [
       { id: 'm1', text: 'Привет! Это тест', name: 'Иван', sessionId: 's1', read: false, createdAt: new Date().toISOString(), files: [{ id: 'f1', name: 'doc.pdf', size: 2048, mime: 'application/pdf' }] }
     ], unread: 1 };
@@ -266,6 +271,100 @@ async function testAdmin() {
     if (!hasSubmit) errors.push('admin: в пресете нет блока «Отправить»');
     const submitBlock = window.__studio.state.site.blocks.find((b) => b.type === 'submit');
     if (!submitBlock || !submitBlock.props.label) errors.push('admin: у кнопки пресета нет надписи');
+  }
+
+  // крестик закрывает модалку
+  click(app.querySelector('[data-act="add-block-open"]'));
+  await new Promise((r) => setTimeout(r, 40));
+  const closeX = modalRoot.querySelector('[data-act="modal-close"]');
+  if (!closeX) errors.push('admin: нет крестика в модалке');
+  else {
+    click(closeX);
+    await new Promise((r) => setTimeout(r, 40));
+    if (modalRoot.querySelector('.modal')) errors.push('admin: крестик не закрывает модалку');
+  }
+
+  // меню блока: удаление работает
+  const beforeDel = app.querySelectorAll('.block-card').length;
+  const moreBtn = app.querySelector('[data-act="block-more"]');
+  if (!moreBtn) {
+    errors.push('admin: нет меню блока');
+  } else {
+    click(moreBtn);
+    await new Promise((r) => setTimeout(r, 40));
+    const delBtn = modalRoot.querySelector('[data-act="block-del"]');
+    if (!delBtn) errors.push('admin: в меню блока нет удаления');
+    else {
+      click(delBtn);
+      await new Promise((r) => setTimeout(r, 60));
+      if (app.querySelectorAll('.block-card').length !== beforeDel - 1) errors.push('admin: блок не удалился');
+      if (modalRoot.querySelector('.modal')) errors.push('admin: меню блока не закрылось');
+    }
+  }
+
+  // шаблон формы применяется
+  const tplBtn = app.querySelector('[data-act="templates"]');
+  if (!tplBtn) {
+    errors.push('admin: нет кнопки шаблонов');
+  } else {
+    click(tplBtn);
+    await new Promise((r) => setTimeout(r, 40));
+    const tpl = modalRoot.querySelector('[data-act="apply-template"][data-key="contact"]');
+    if (!tpl) errors.push('admin: нет шаблона формы');
+    else {
+      click(tpl);
+      await new Promise((r) => setTimeout(r, 80));
+      const tplBlocks = window.__studio.state.site.blocks;
+      if (!tplBlocks.some((b) => b.type === 'submit')) errors.push('admin: в шаблоне нет кнопки отправки');
+      if (!tplBlocks.some((b) => b.type === 'input')) errors.push('admin: в шаблоне нет поля');
+    }
+  }
+
+  // сохранение реакции работает
+  click(tab('rules'));
+  await new Promise((r) => setTimeout(r, 40));
+  const beforeRules = window.__studio.state.site.rules.length;
+  click(app.querySelector('[data-act="rule-new"]'));
+  await new Promise((r) => setTimeout(r, 40));
+  const saveRuleBtn = modalRoot.querySelector('[data-act="rule-save"]');
+  if (!saveRuleBtn) {
+    errors.push('admin: нет кнопки сохранения реакции');
+  } else {
+    click(saveRuleBtn);
+    await new Promise((r) => setTimeout(r, 80));
+    if (window.__studio.state.site.rules.length !== beforeRules + 1) errors.push('admin: реакция не добавилась');
+    if (modalRoot.querySelector('.modal')) errors.push('admin: окно реакции не закрылось');
+  }
+
+  // резервная копия: импорт заменяет блоки
+  click(tab('settings'));
+  await new Promise((r) => setTimeout(r, 40));
+  const importBtn = app.querySelector('[data-act="import-site"]');
+  if (!importBtn) {
+    errors.push('admin: нет кнопки загрузки копии');
+  } else {
+    click(importBtn);
+    await new Promise((r) => setTimeout(r, 40));
+    const importField = window.document.getElementById('importJson');
+    const apply = modalRoot.querySelector('[data-act="import-apply"]');
+    if (!importField || !apply) {
+      errors.push('admin: не открылось окно импорта');
+    } else {
+      importField.value = JSON.stringify({
+        title: 'Из копии',
+        blocks: [
+          { id: 'nb1', type: 'heading', props: { text: 'Копия' } },
+          { id: 'nb2', type: 'submit', props: { label: 'Отправить' } }
+        ],
+        rules: []
+      });
+      click(apply);
+      await new Promise((r) => setTimeout(r, 120));
+      if (window.__studio.state.site.blocks.length !== 2) {
+        errors.push('admin: импорт не применился (' + window.__studio.state.site.blocks.length + ' блоков)');
+      }
+      if (modalRoot.querySelector('.modal')) errors.push('admin: окно импорта не закрылось');
+    }
   }
 
   console.log('  admin: карточек', app.querySelectorAll('.block-card').length, '| API вызовов:', calls.length);

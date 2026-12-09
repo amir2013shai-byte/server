@@ -1164,6 +1164,15 @@
         </div>
       </div>
 
+      <div class="card-title">Данные сайта</div>
+      <div class="card">
+        <div class="small muted">Резервная копия блоков и реакций в виде текста. Пригодится перед деплоем: на бесплатном тарифе данные сбрасываются.</div>
+        <div class="row" style="gap:8px;margin-top:10px">
+          <button class="btn grow" data-act="export-site">Сохранить копию</button>
+          <button class="btn grow" data-act="import-site">Загрузить копию</button>
+        </div>
+      </div>
+
       <div class="card-title">Сводка</div>
       <div class="card tight">
         <div class="row between small"><span class="muted">Блоков на сайте</span><b>${state.stats.blocks || 0}</b></div>
@@ -1173,6 +1182,63 @@
       </div>
 
       <p class="small muted" style="text-align:center;margin-top:18px">Студия сайта · работает на вашем сервере</p>`;
+  }
+
+  /* ============================ резервная копия ============================ */
+  function openExportModal() {
+    api('/api/admin/site').then((site) => {
+      const json = JSON.stringify({ title: site.title, theme: site.theme, blocks: site.blocks, rules: site.rules }, null, 2);
+      modal('Резервная копия', `
+        <div class="stack">
+          <div class="hint">Скопируйте текст и сохраните в заметках. После деплоя его можно вставить в «Загрузить копию».</div>
+          <textarea class="input" id="exportJson" rows="10" readonly>${esc(json)}</textarea>
+          <button class="btn btn-primary btn-block" data-act="copy-export">Скопировать копию</button>
+        </div>`, {});
+    }).catch((err) => toast(err.message, 'err'));
+  }
+
+  function openImportModal() {
+    modal('Загрузить копию', `
+      <div class="stack">
+        <div class="hint">Вставьте текст копии — блоки и реакции заменятся.</div>
+        <textarea class="input" id="importJson" rows="10" placeholder='{"title":"Мой сайт","blocks":[…],"rules":[]}'></textarea>
+        <button class="btn btn-primary btn-block" data-act="import-apply">Применить</button>
+      </div>`, {});
+  }
+
+  async function applyImport() {
+    const field = document.getElementById('importJson');
+    if (!field || !field.value.trim()) return toast('Вставьте текст копии', 'err');
+    let data;
+    try {
+      data = JSON.parse(field.value);
+    } catch (err) {
+      return toast('Не получилось прочитать копию: неверный JSON', 'err');
+    }
+    if (!data || !Array.isArray(data.blocks)) return toast('В копии нет блоков', 'err');
+    try {
+      const res = await api('/api/admin/site', {
+        method: 'PUT',
+        body: {
+          title: data.title || state.site.title,
+          theme: Object.assign({}, state.site.theme, data.theme || {}),
+          blocks: data.blocks,
+          rules: Array.isArray(data.rules) ? data.rules : []
+        }
+      });
+      state.site = res.site || Object.assign({}, state.site, { blocks: data.blocks, rules: data.rules || [] });
+      state.selectedBlock = state.site.blocks[0] ? state.site.blocks[0].id : null;
+      state.dirty = false;
+      closeModal();
+      await loadStats().catch(() => {});
+      if (state.tab === 'site') {
+        renderTab();
+        setTimeout(sendPreview, 60);
+      }
+      toast('Копия загружена');
+    } catch (err) {
+      toast(err.message, 'err');
+    }
   }
 
   /* ============================ шаблоны ============================ */
@@ -1400,7 +1466,9 @@
   }
 
   /* ============================ события ============================ */
-  app.addEventListener('click', async (e) => {
+  // обработчик на document: кнопки внутри модалок лежат вне #app,
+  // поэтому раньше крестик, удаление блока, сохранение реакции и шаблоны не нажимались
+  document.addEventListener('click', async (e) => {
     const target = e.target.closest('[data-act]');
     if (!target) return;
     const act = target.dataset.act;
@@ -1530,6 +1598,14 @@
           toast('Откройте меню браузера → «Добавить на главный экран»');
         }
         break;
+      case 'export-site': openExportModal(); break;
+      case 'import-site': openImportModal(); break;
+      case 'copy-export': {
+        const field = document.getElementById('exportJson');
+        if (field) copy(field.value);
+        break;
+      }
+      case 'import-apply': applyImport(); break;
       case 'copy-url': copy(location.origin); break;
       case 'copy-admin': copy(location.origin + '/admin/'); break;
       case 'modal-close': closeModal(); break;
