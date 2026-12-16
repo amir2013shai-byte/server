@@ -140,24 +140,9 @@ hr.blk-line { border: 0; border-top: 1px solid var(--line); width: 100%; margin:
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 .toast.error { background: #c0392b; }
 
-/* ---------- служебная ссылка владельца ---------- */
-.owner-badge {
-  position: fixed;
-  right: 14px;
-  bottom: calc(14px + env(safe-area-inset-bottom));
-  width: 36px;
-  height: 36px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: rgba(0,0,0,.06);
-  color: rgba(0,0,0,.35);
-  text-decoration: none;
-  font-size: 17px;
-  z-index: 40;
-  transition: background .2s, color .2s;
-}
-.owner-badge:hover { background: rgba(0,0,0,.14); color: rgba(0,0,0,.7); }
+/* ---------- файл для скачивания ---------- */
+.download-meta { font-size: 12.5px; opacity: .55; margin-top: -6px; }
+.download-desc { margin: 0; opacity: .75; font-size: 15px; }
 
 /* ---------- анимации реакций ---------- */
 @keyframes pulse { 0%,100% { transform: scale(1);} 50% { transform: scale(1.06);} }
@@ -273,7 +258,6 @@ body.preview { padding-bottom: 40px; }
 body.preview .block { cursor: pointer; }
 body.preview .block:hover { outline: 2px dashed rgba(80, 120, 255, .55); outline-offset: 6px; border-radius: 6px; }
 body.preview .block.selected { outline: 2px solid #4c7dff; outline-offset: 6px; }
-body.preview .owner-badge { display: none; }
 body.preview .btn, body.preview .file-drop, body.preview input, body.preview textarea { pointer-events: none; }
 
 @media (max-width: 480px) {

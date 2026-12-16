@@ -29,7 +29,8 @@ const siteFixture = {
     { id: 'b13', type: 'contacts', props: { telegram: '@durov', phone: '+7 900 000-00-00' } },
     { id: 'b14', type: 'faq', props: { items: 'Вопрос? | Ответ' } },
     { id: 'b15', type: 'choices', props: { label: 'Что нужно?', options: 'Сайт\nБот', multiple: true } },
-    { id: 'b16', type: 'map', props: { query: 'Мадрид', provider: 'google', height: 260 } }
+    { id: 'b16', type: 'map', props: { query: 'Мадрид', provider: 'google', height: 260 } },
+    { id: 'b17', type: 'download', props: { fileId: 'abc123', fileName: 'price.pdf', fileSize: 20480, label: 'Скачать прайс', variant: 'primary' } }
   ],
   rules: [
     { id: 'r1', enabled: true, trigger: { type: 'click', target: 'b6' }, action: { type: 'bg', params: { color: '#ffe9f3' } } },
@@ -44,7 +45,7 @@ function trackErrors(window, label) {
 }
 
 async function testPublicSite() {
-  const dom = new JSDOM('<body><main id="root"></main><div id="toast"></div><a id="owner-badge" hidden></a></body>', {
+  const dom = new JSDOM('<body><main id="root"></main><div id="toast"></div></body>', {
     url: 'http://localhost:3000/',
     runScripts: 'outside-only',
     pretendToBeVisual: true
@@ -86,8 +87,15 @@ async function testPublicSite() {
   if (root.querySelectorAll('.block').length !== siteFixture.blocks.length) {
     errors.push('site: блоков ' + root.querySelectorAll('.block').length + ' из ' + siteFixture.blocks.length);
   }
-  const required = ['.blk-list', '.blk-quote', '.blk-badge', '.blk-note', '.blk-video', '.blk-gallery', '.blk-contacts', '.blk-faq', '.blk-choices', '.blk-map'];
+  const required = ['.blk-list', '.blk-quote', '.blk-badge', '.blk-note', '.blk-video', '.blk-gallery', '.blk-contacts', '.blk-faq', '.blk-choices', '.blk-map', '.download-meta'];
   required.forEach((sel) => { if (!root.querySelector(sel)) errors.push('site: не отрисован ' + sel); });
+  const downloadLink = root.querySelector('a[href="/download/abc123"]');
+  if (!downloadLink) errors.push('site: нет ссылки на файл для скачивания');
+  else if (!/Скачать прайс/.test(downloadLink.textContent)) errors.push('site: неверная надпись у файла');
+  if (!root.querySelector('.download-meta') || !/price\.pdf/.test(root.querySelector('.download-meta').textContent)) {
+    errors.push('site: не показано имя файла');
+  }
+  if (window.document.getElementById('owner-badge')) errors.push('site: значок управления всё ещё на странице');
   if (window.document.body.classList.contains('preview')) errors.push('site: preview-режим включён без запроса');
 
   // клик по кнопке-отправке: пустая форма → тост «заполните»
@@ -238,7 +246,7 @@ async function testAdmin() {
   await new Promise((r) => setTimeout(r, 30));
   const sheetItems = modalRoot.querySelectorAll('[data-act="add-block"]');
   if (sheetItems.length < 20) errors.push('admin: в палитре мало блоков (' + sheetItems.length + ')');
-  ['submit', 'gallery', 'choices', 'map', 'faq', 'contacts', 'video'].forEach((type) => {
+  ['submit', 'gallery', 'choices', 'map', 'faq', 'contacts', 'video', 'download'].forEach((type) => {
     if (!modalRoot.querySelector('[data-act="add-block"][data-type="' + type + '"]')) {
       errors.push('admin: нет блока ' + type);
     }

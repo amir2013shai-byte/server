@@ -35,6 +35,7 @@ const defaultDb = () => ({
   sessions: {},
   messages: [],
   tokens: [],
+  downloads: {},
   auth: null,
   subscriptions: [],
   meta: { createdAt: new Date().toISOString(), lastSubmit: null }
@@ -60,6 +61,7 @@ function load() {
   if (!db.sessions || typeof db.sessions !== 'object') db.sessions = {};
   if (!Array.isArray(db.messages)) db.messages = [];
   if (!Array.isArray(db.tokens)) db.tokens = [];
+  if (!db.downloads || typeof db.downloads !== 'object') db.downloads = {};
   if (!Array.isArray(db.subscriptions)) db.subscriptions = [];
   if (!db.meta) db.meta = d.meta;
   return db;
