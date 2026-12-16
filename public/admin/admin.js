@@ -339,11 +339,12 @@
       label: 'Файл для скачивания', icon: '⬇️',
       fields: [
         { key: 'fileId', type: 'downloadFile', label: 'Файл' },
+        { key: 'url', type: 'text', label: 'Или ссылка на файл', ph: 'https://… (не пропадёт при обновлении)' },
         { key: 'label', type: 'text', label: 'Надпись на кнопке', ph: 'Скачать прайс' },
         { key: 'description', type: 'text', label: 'Описание', ph: 'Необязательно' },
         { key: 'variant', type: 'select', label: 'Стиль', options: [['primary', 'Основная'], ['ghost', 'Прозрачная']] }
       ],
-      defaults: { fileId: '', fileName: '', fileSize: 0, label: '', description: '', variant: 'primary' }
+      defaults: { fileId: '', fileName: '', fileSize: 0, url: '', label: '', description: '', variant: 'primary' }
     },
     image: {
       label: 'Картинка', icon: '🖼',
@@ -541,6 +542,7 @@
       case 'downloadFile': {
         const hasFile = !!block.props.fileId;
         return `<div class="field"><label>${esc(f.label)}</label>
+          ${!hasFile ? '<div class="hint" style="margin-bottom:8px">Можно загрузить файл сюда или указать внешнюю ссылку. Файлы, загруженные на сайт, пропадают при обновлении на бесплатном тарифе — ссылка (Google Drive, Яндекс.Диск) не пропадёт.</div>' : ''}
           ${hasFile ? `<div class="download-file">
             <span class="ico">📄</span>
             <span class="grow ellipsis small">${esc(block.props.fileName || 'Файл')}</span>

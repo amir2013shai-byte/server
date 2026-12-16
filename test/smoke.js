@@ -30,7 +30,8 @@ const siteFixture = {
     { id: 'b14', type: 'faq', props: { items: 'Вопрос? | Ответ' } },
     { id: 'b15', type: 'choices', props: { label: 'Что нужно?', options: 'Сайт\nБот', multiple: true } },
     { id: 'b16', type: 'map', props: { query: 'Мадрид', provider: 'google', height: 260 } },
-    { id: 'b17', type: 'download', props: { fileId: 'abc123', fileName: 'price.pdf', fileSize: 20480, label: 'Скачать прайс', variant: 'primary' } }
+    { id: 'b17', type: 'download', props: { fileId: 'abc123', fileName: 'price.pdf', fileSize: 20480, label: 'Скачать прайс', variant: 'primary' } },
+    { id: 'b18', type: 'download', props: { fileId: '', url: 'https://example.com/doc.pdf', label: 'Внешний файл', variant: 'ghost' } }
   ],
   rules: [
     { id: 'r1', enabled: true, trigger: { type: 'click', target: 'b6' }, action: { type: 'bg', params: { color: '#ffe9f3' } } },
@@ -92,6 +93,7 @@ async function testPublicSite() {
   const downloadLink = root.querySelector('a[href="/download/abc123"]');
   if (!downloadLink) errors.push('site: нет ссылки на файл для скачивания');
   else if (!/Скачать прайс/.test(downloadLink.textContent)) errors.push('site: неверная надпись у файла');
+  if (!root.querySelector('a[href="https://example.com/doc.pdf"]')) errors.push('site: нет ссылки на внешний файл');
   if (!root.querySelector('.download-meta') || !/price\.pdf/.test(root.querySelector('.download-meta').textContent)) {
     errors.push('site: не показано имя файла');
   }
