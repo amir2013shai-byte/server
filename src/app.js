@@ -368,6 +368,51 @@ app.post('/api/admin/upload', auth.requireAdmin, imageUpload.single('file'), (re
   res.json({ ok: true, url: '/media/' + req.file.filename, name: req.file.originalname });
 });
 
+// ---------- Файлы владельца для скачивания посетителями ----------
+const fileUpload = multer({
+  storage: multer.diskStorage({
+    destination: (req, file, cb) => cb(null, store.UPLOAD_DIR),
+    filename: (req, file, cb) => {
+      const ext = path.extname(file.originalname || '').slice(0, 12).replace(/[^.\w]/g, '');
+      cb(null, 'dl_' + Date.now() + '_' + crypto.randomBytes(4).toString('hex') + ext);
+    }
+  }),
+  limits: { fileSize: 50 * 1024 * 1024, files: 1 }
+});
+
+app.post('/api/admin/upload-download', auth.requireAdmin, fileUpload.single('file'), (req, res) => {
+  if (!req.file) return res.status(400).json({ error: 'Файл не получен' });
+  const db = store.get();
+  const id = crypto.randomBytes(6).toString('hex');
+  db.downloads[id] = {
+    name: req.file.originalname || 'file',
+    size: req.file.size,
+    mime: req.file.mimetype || 'application/octet-stream',
+    stored: req.file.filename,
+    createdAt: new Date().toISOString()
+  };
+  store.save();
+  res.json({
+    ok: true,
+    id,
+    url: '/download/' + id,
+    name: db.downloads[id].name,
+    size: db.downloads[id].size
+  });
+});
+
+// публичное скачивание: отдаём только файлы, загруженные владельцем под скачивание
+app.get('/download/:id', (req, res) => {
+  const item = store.get().downloads[String(req.params.id)];
+  if (!item) return res.status(404).send('Файл не найден');
+  const filePath = path.join(store.UPLOAD_DIR, path.basename(item.stored));
+  if (!filePath.startsWith(store.UPLOAD_DIR) || !fs.existsSync(filePath)) {
+    return res.status(404).send('Файл не найден');
+  }
+  res.set('Cache-Control', 'public, max-age=3600');
+  res.download(filePath, item.name);
+});
+
 // публичная отдача картинок (только безопасные расширения)
 const MEDIA_EXT = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif', '.avif', '.svg']);
 app.get('/media/:file', (req, res) => {

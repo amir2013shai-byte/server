@@ -552,3 +552,16 @@ button, .sheet-item, .list-item, .chip, .tabbar button { touch-action: manipulat
 .block-head { padding: 12px; }
 .save-bar .btn { min-height: 46px; }
 .modal-head .btn-icon-only { min-width: 38px; min-height: 38px; }
+
+/* ---------- файл для скачивания ---------- */
+.download-file {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  margin-bottom: 8px;
+}
+.download-file .ico { font-size: 16px; }

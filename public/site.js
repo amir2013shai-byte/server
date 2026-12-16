@@ -6,7 +6,6 @@
   const PREVIEW = params.has('preview') || location.pathname === '/preview';
   const root = document.getElementById('root');
   const toastEl = document.getElementById('toast');
-  const ownerBadge = document.getElementById('owner-badge');
 
   let site = null;
   let blocksById = {};
@@ -341,6 +340,22 @@
         wrap.appendChild(frame);
         break;
       }
+      case 'download': {
+        const href = p.fileId ? '/download/' + p.fileId : (p.url || '');
+        if (!href) break;
+        const link = el('a', 'btn' + (p.variant === 'ghost' ? ' btn-ghost' : ''));
+        link.href = href;
+        if (p.fileName) link.setAttribute('download', p.fileName);
+        link.textContent = '⬇ ' + (p.label || p.fileName || 'Скачать файл');
+        link.dataset.label = 'скачивание файла';
+        wrap.appendChild(link);
+        const meta = [];
+        if (p.fileName) meta.push(p.fileName);
+        if (p.fileSize) meta.push(Math.round(p.fileSize / 1024) + ' КБ');
+        if (meta.length) wrap.appendChild(el('div', 'download-meta', meta.join(' · ')));
+        if (p.description) wrap.appendChild(el('p', 'blk download-desc', p.description));
+        break;
+      }
       case 'divider':
         wrap.appendChild(el('hr', 'blk-line'));
         break;
@@ -380,9 +395,6 @@
     if (PREVIEW) {
       document.body.classList.add('preview');
       if (selectedId) selectBlock(selectedId);
-    } else {
-      const canShowBadge = !(s.blocks || []).length || location.hash === '#edit';
-      ownerBadge.hidden = !canShowBadge;
     }
     runRules('load', null);
     notifyParentRendered();

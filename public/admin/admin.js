@@ -335,6 +335,17 @@
       ],
       defaults: { label: 'Файл', accept: '' }
     },
+    download: {
+      label: 'Файл для скачивания', icon: '⬇️',
+      fields: [
+        { key: 'fileId', type: 'downloadFile', label: 'Файл' },
+        { key: 'url', type: 'text', label: 'Или ссылка на файл', ph: 'https://… (не пропадёт при обновлении)' },
+        { key: 'label', type: 'text', label: 'Надпись на кнопке', ph: 'Скачать прайс' },
+        { key: 'description', type: 'text', label: 'Описание', ph: 'Необязательно' },
+        { key: 'variant', type: 'select', label: 'Стиль', options: [['primary', 'Основная'], ['ghost', 'Прозрачная']] }
+      ],
+      defaults: { fileId: '', fileName: '', fileSize: 0, url: '', label: '', description: '', variant: 'primary' }
+    },
     image: {
       label: 'Картинка', icon: '🖼',
       fields: [
@@ -478,7 +489,7 @@
 
   function blockTitle(block) {
     const p = block.props || {};
-    return p.text || p.label || p.alt || p.placeholder || p.query || p.url
+    return p.text || p.label || p.fileName || p.alt || p.placeholder || p.query || p.url
       || (p.items ? String(p.items).split('\n')[0] : '')
       || BLOCK_DEFS[block.type]?.label || block.type;
   }
@@ -528,6 +539,19 @@
             <input class="input" type="text" ${bind} value="${esc(value)}" placeholder="Ссылка или загрузите файл">
             <button class="btn btn-sm" data-act="upload-image" data-id="${block.id}">Загрузить</button>
           </div></div>`;
+      case 'downloadFile': {
+        const hasFile = !!block.props.fileId;
+        return `<div class="field"><label>${esc(f.label)}</label>
+          ${!hasFile ? '<div class="hint" style="margin-bottom:8px">Можно загрузить файл сюда или указать внешнюю ссылку. Файлы, загруженные на сайт, пропадают при обновлении на бесплатном тарифе — ссылка (Google Drive, Яндекс.Диск) не пропадёт.</div>' : ''}
+          ${hasFile ? `<div class="download-file">
+            <span class="ico">📄</span>
+            <span class="grow ellipsis small">${esc(block.props.fileName || 'Файл')}</span>
+            <span class="small muted">${block.props.fileSize ? fmtSize(block.props.fileSize) : ''}</span>
+            <button class="btn btn-icon-only" data-act="download-remove" data-id="${block.id}" title="Убрать файл">✕</button>
+          </div>` : '<div class="hint" style="margin-bottom:8px">Файл ещё не выбран</div>'}
+          <button class="btn btn-sm" data-act="download-upload" data-id="${block.id}">${hasFile ? 'Заменить файл' : 'Загрузить файл (до 50 МБ)'}</button>
+        </div>`;
+      }
       case 'images': {
         const list = Array.isArray(value) ? value : [];
         return `<div class="field"><label>${esc(f.label)}</label>
@@ -747,6 +771,34 @@
     schedulePreview();
     renderTab();
     toast('Форма готова: кнопка «Отправить» уже настроена');
+  }
+
+  function uploadDownload(blockId) {
+    const block = state.site.blocks.find((b) => b.id === blockId);
+    if (!block) return;
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.onchange = async () => {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const fd = new FormData();
+      fd.append('file', file);
+      try {
+        toast('Загружаем файл…');
+        const data = await api('/api/admin/upload-download', { method: 'POST', body: fd, headers: {} });
+        block.props.fileId = data.id;
+        block.props.fileName = data.name;
+        block.props.fileSize = data.size;
+        if (!block.props.label) block.props.label = 'Скачать ' + String(data.name || '').replace(/\.[^.]+$/, '');
+        markDirty();
+        schedulePreview();
+        renderBlocksOnly();
+        toast('Файл прикреплён — его можно скачать с сайта');
+      } catch (err) {
+        toast(err.message, 'err');
+      }
+    };
+    input.click();
   }
 
   function galleryAdd(blockId, key) {
@@ -1488,6 +1540,19 @@
       case 'refresh-preview': sendPreview(); break;
       case 'add-block-open': openAddBlock(); break;
       case 'add-form': addFormPreset(); break;
+      case 'download-upload': uploadDownload(id); break;
+      case 'download-remove': {
+        const fileBlock = state.site.blocks.find((x) => x.id === id);
+        if (fileBlock) {
+          fileBlock.props.fileId = '';
+          fileBlock.props.fileName = '';
+          fileBlock.props.fileSize = 0;
+          markDirty();
+          schedulePreview();
+          renderBlocksOnly();
+        }
+        break;
+      }
       case 'gallery-add': galleryAdd(id, target.dataset.key); break;
       case 'gallery-remove': galleryRemove(id, target.dataset.key, Number(target.dataset.index)); break;
       case 'templates': openTemplates(); break;

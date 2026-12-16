@@ -178,7 +178,8 @@ public class MainActivity extends Activity {
         } catch (Exception ignored) {}
 
         // вложения открываем во внешнем браузере — так работает скачивание
-        if (url.contains("/api/admin/files/") || url.startsWith("mailto:") || url.startsWith("tel:")) {
+        if (url.contains("/api/admin/files/") || url.contains("/download/")
+                || url.startsWith("mailto:") || url.startsWith("tel:")) {
             openExternal(url);
             return true;
         }
